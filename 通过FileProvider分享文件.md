@@ -8,10 +8,22 @@ FileProvider涉及到文件提供者和文件接收者两个app, 和以下几个
 
 ①定义一个FileProvider
 
+在AndroidManifest.xml定义provider节点,name固定为android.support.v4.content.FileProvider, authorities的值用package名.shareprovider, 向外exported为false,grantUriPermissions为true, 通过meta-data的android.support.FILE_PROVIDER_PATHS指定配置文件的xml
+
 ②指定可用的文件
+
+在xml文件中,需要事先为FileProvider声明哪些目录可以生成content URI,在paths节点里,一个或多个子节点定义目录.files-path子节点表示在context.getFileDir()得到app在/data/data/包名/file/下的目录,external-path子节点对应context.getExternalFileDir()返回SD卡上目录下的子目录,而cache-path子节点表示context.getCacheDir()返回目录/data/data/包名/cache/下子目录.
+
+Plaid在res/xml/glide_disk_cache_path.xml文件里,使用cache-path声明了name="share" path="image_manager_disk_cache"
 
 ③获得一个文件的content URI
 
+见ShareDribbbleImageTask的onPostExecute里,创建文件所在目录路径的File对象,和①Manifest文件声明的authorities一起调用FileProvider.getUriForFile获得URI的格式content://<authorities>/<path_name>/file_name,如content://io.plaidapp.shareprovider/share/menu-slide-left.jpg
+
 ④临时授权给URI
 
+Context.grantUriPermission -> Intent.setData -> Intent.setFlag -> 把intent发送给其他app(如Intent.setResult或android4.1以后的Intent.setClipData).
+
 ⑤为其他应用提供content URI
+
+Intent.setResult或android4.1以后的Intent.setClipData. Plaid在AndroidManifest.xml里已经授权, 在ShareDribbbleImageTask里通过ShareCompat.IntentBuilder.setStream()把URI分享到系统.
